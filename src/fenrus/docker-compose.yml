@@ -1,0 +1,145 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official Fenrus image
+    # (revenz/fenrus on
+    # Docker Hub, the
+    # project's own image;
+    # the Hub description
+    # says "Official docker
+    # image for Fenrus"),
+    # version-pinned to the
+    # 26.10 tag for amd64
+    # and arm64 (verified
+    # from the Docker Hub and
+    # registry APIs), not
+    # latest. The image is
+    # bundled unmodified.
+    # Fenrus is MIT licensed,
+    # bundled dependencies
+    # under their own
+    # licences, and the
+    # Fenrus name is a
+    # trademark of its owner
+    # (see the .lang,
+    # disclosed in all 26
+    # languages). It is a
+    # personal home page and
+    # dashboard with links
+    # and smart-app widgets
+    # in one container on
+    # this one port, using an
+    # embedded LiteDB
+    # database. No external
+    # database is used.
+    image: revenz/fenrus:26.10
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # /app/data is the TOS
+    # app data folder (the
+    # upstream documented
+    # data volume). It holds
+    # Fenrus.db (dashboard,
+    # accounts and
+    # settings),
+    # encryptionkey.txt, the
+    # data-protection key
+    # and logs. Privacy:
+    # anyone who can read
+    # the app data folder
+    # can read them; protect
+    # and back it up.
+    # Deleting the app data
+    # folder deletes them
+    # (disclosed in all 26
+    # languages).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/app/data
+    # Web interface only
+    # (3000 inside the
+    # container, the image
+    # entrypoint default) at
+    # http://<NAS>:18391/.
+    # On first start open
+    # the page immediately
+    # and complete the
+    # initial configuration:
+    # choose Local
+    # Username/Password and
+    # set the admin username
+    # and a strong password.
+    # Until that is done,
+    # anyone who can reach
+    # the port could claim
+    # the admin account.
+    # There is no fixed or
+    # packaged password;
+    # after setup, login is
+    # required. The HTTP is
+    # unencrypted, so use it
+    # only on a trusted LAN
+    # and never expose it to
+    # the internet (see the
+    # .lang, disclosed in all
+    # 26 languages). Only
+    # this one host port is
+    # published.
+    ports:
+      - "18391:3000"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    # user: "0:0" is
+    # DELIBERATE. The
+    # official image
+    # declares no user (root
+    # is its own default,
+    # verified in the image
+    # config for both
+    # arches) and its /app
+    # application files are
+    # root-owned; upstream
+    # documents running it
+    # as root. This root
+    # exemption and its
+    # reason are disclosed
+    # in the .lang in all 26
+    # languages.
+    # Third-party API
+    # disclosure: by default
+    # no external service is
+    # contacted; smart-app
+    # widgets, favicon
+    # downloads, calendar,
+    # mail or OAuth
+    # providers connect only
+    # to services the admin
+    # configures. This is
+    # disclosed in the .lang
+    # in all 26 languages.
+    user: "0:0"
+    healthcheck:
+      # HTTP probe of the web
+      # UI over bash /dev/tcp
+      # (the image ships bash
+      # but no curl, wget or
+      # python3; verified
+      # from the image file
+      # list and live: exit 0
+      # against the running
+      # server, exit 1 against
+      # a wrong port). A 302
+      # redirect (to the
+      # initial configuration
+      # or login page) or 200
+      # counts as up.
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000; printf 'GET / HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3; grep -qE 'HTTP/1.1 (200|302)' <&3"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18391
+    protocol: http
